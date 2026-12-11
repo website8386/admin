@@ -179,6 +179,7 @@
             <div class="nav-item" onclick="switchTab('history')">📜 Lịch sử Hóa đơn</div>
             <div class="nav-item" onclick="switchTab('menu')">🍔 Thực đơn</div>
             <div class="nav-item" onclick="switchTab('coupons')">🎟️ Mã giảm giá</div>
+            <div class="nav-item" onclick="switchTab('toppings')">🧋 Topping</div>
             <div class="nav-item" onclick="switchTab('bank')">🏦 Biến động MB</div>
             <div class="nav-item" onclick="switchTab('voice')">🔊 Cài đặt loa</div>
             <div class="nav-item" onclick="switchTab('tables')">🪑 Cài đặt bàn</div>
@@ -311,7 +312,7 @@
                     <h3 style="margin: 20px 0 15px;">Hóa đơn trong ca</h3>
                     <div class="table-responsive">
                         <table>
-                            <thead><tr><th>Mã Bill</th><th>Bàn</th><th>Giờ</th><th>Thanh toán</th><th>Số tiền</th><th>Thao tác</th></tr></thead>
+                            <thead><tr><th>Mã Bill</th><th>Bàn</th><th>Giờ</th><th>Món</th><th>Thanh toán</th><th>Số tiền</th><th>Thao tác</th></tr></thead>
                             <tbody id="shiftHistoryTable"></tbody>
                         </table>
                     </div>
@@ -366,6 +367,18 @@
                     <table>
                         <thead><tr><th>Mã Code</th><th>Loại giảm</th><th>Giá trị</th><th>Đơn tối thiểu</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                         <tbody id="couponTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB: TOPPING (v8.20) -->
+            <div id="tab-toppings" class="section">
+                <div class="header-title">🧋 Quản lý Topping <button class="btn btn-primary" onclick="openToppingModal()">+ Thêm topping</button></div>
+                <p style="color:var(--text-light); font-size:14px; margin-top:-10px;">Khách chọn topping kèm món chính trên trang đặt món, tiền topping cộng tự động vào đơn. Gán topping cho mọi món, theo danh mục hoặc từng món cụ thể. Topping hết thì chuyển trạng thái Hết, khách sẽ không thấy nữa.</p>
+                <div class="table-responsive">
+                    <table>
+                        <thead><tr><th>Tên topping</th><th>Giá</th><th>Áp dụng cho</th><th>Thứ tự</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                        <tbody id="toppingTableBody"><tr><td colspan="6">Đang tải...</td></tr></tbody>
                     </table>
                 </div>
             </div>
@@ -450,6 +463,7 @@
                 <div style="max-width:560px;">
                     <label style="display:block; font-weight:600; margin-bottom:6px; font-size:14px;">Ngân hàng</label>
                     <select id="bankIdSelect" onchange="renderBankConfigPreview()" style="width:100%; padding:12px; border:1px solid var(--border-color); border-radius:10px; font-size:15px; margin-bottom:15px;">
+                        <option value="">-- Chọn ngân hàng --</option>
                         <option value="mb">MB Bank</option>
                         <option value="vcb">Vietcombank</option>
                         <option value="bidv">BIDV</option>
@@ -468,9 +482,9 @@
                         <option value="eib">Eximbank</option>
                     </select>
                     <label style="display:block; font-weight:600; margin-bottom:6px; font-size:14px;">Số tài khoản</label>
-                    <input type="text" id="bankAccountInput" inputmode="numeric" style="width:100%; padding:12px; border:1px solid var(--border-color); border-radius:10px; font-size:15px; margin-bottom:15px;" placeholder="VD: 898408886" oninput="renderBankConfigPreview()">
+                    <input type="text" id="bankAccountInput" inputmode="numeric" style="width:100%; padding:12px; border:1px solid var(--border-color); border-radius:10px; font-size:15px; margin-bottom:15px;" placeholder="Nhập số tài khoản nhận tiền" oninput="renderBankConfigPreview()">
                     <label style="display:block; font-weight:600; margin-bottom:6px; font-size:14px;">Tên chủ tài khoản</label>
-                    <input type="text" id="bankAccountNameInput" style="width:100%; padding:12px; border:1px solid var(--border-color); border-radius:10px; font-size:15px; margin-bottom:8px;" placeholder="VD: VU TRONG BINH" oninput="renderBankConfigPreview()">
+                    <input type="text" id="bankAccountNameInput" style="width:100%; padding:12px; border:1px solid var(--border-color); border-radius:10px; font-size:15px; margin-bottom:8px;" placeholder="Nhập tên chủ tài khoản" oninput="renderBankConfigPreview()">
                     <div style="background:#f9fafb; padding:12px; border-radius:10px; margin-bottom:15px; font-size:15px;" id="bankConfigPreview"></div>
                     <div style="display:flex; gap:10px; margin-top:10px;">
                         <button class="btn btn-primary" style="flex:1;" onclick="saveBankConfig()">💾 Lưu tài khoản ngân hàng</button>
@@ -560,6 +574,36 @@
                 <div style="font-size:13px; color:var(--text-light); margin-top:10px; line-height:1.6;" id="rfQRInfo"></div>
                 <p style="font-size:13px; color:var(--text-light); line-height:1.6;">Quét mã trên bằng app MB để chuyển tiền. Nội dung chuyển khoản là mã đơn, app sẽ tự xác nhận khi tiền ra.</p>
                 <button class="btn btn-primary" style="width:100%; margin-top:10px;" onclick="document.getElementById('refundModal').style.display='none'">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: TOPPING (v8.20) -->
+    <div class="modal" id="toppingModal">
+        <div class="modal-content">
+            <h3 style="margin-top: 0;">🧋 Topping</h3>
+            <input type="hidden" id="tpId">
+            <label style="font-weight:600; font-size:13px; display:block; margin-bottom:5px;">Tên topping</label>
+            <input type="text" id="tpName" class="form-control" style="margin-bottom:15px;" placeholder="VD: Trân châu đen">
+            <label style="font-weight:600; font-size:13px; display:block; margin-bottom:5px;">Giá cộng thêm (VNĐ / phần)</label>
+            <input type="number" id="tpPrice" class="form-control" style="margin-bottom:15px;" placeholder="VD: 5000">
+            <label style="font-weight:600; font-size:13px; display:block; margin-bottom:5px;">Áp dụng cho</label>
+            <select id="tpScopeType" class="form-control" style="margin-bottom:10px;" onchange="renderToppingScopeValues()">
+                <option value="all">Mọi món</option>
+                <option value="category">Theo danh mục</option>
+                <option value="item">Theo từng món</option>
+            </select>
+            <div id="tpScopeValues" style="max-height:180px; overflow-y:auto; border:1px solid var(--border-color); border-radius:10px; padding:10px; margin-bottom:15px; display:none;"></div>
+            <label style="font-weight:600; font-size:13px; display:block; margin-bottom:5px;">Thứ tự hiển thị (số nhỏ hiện trước)</label>
+            <input type="number" id="tpSortOrder" class="form-control" style="margin-bottom:15px;" value="0">
+            <label style="font-weight:600; font-size:13px; display:block; margin-bottom:5px;">Trạng thái</label>
+            <select id="tpStatus" class="form-control" style="margin-bottom:20px;">
+                <option value="Còn">Còn bán</option>
+                <option value="Hết">Hết topping</option>
+            </select>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-primary" style="flex:1;" onclick="saveTopping()">Lưu topping</button>
+                <button class="btn btn-outline" style="flex:1;" onclick="document.getElementById('toppingModal').style.display='none'">Hủy</button>
             </div>
         </div>
     </div>
@@ -715,6 +759,7 @@
         let currentShift = null; 
         let globalMenuData = []; 
         let globalCouponData = [];
+        let globalToppingData = [];
         
         // BIẾN WEB WORKER
         let backgroundWorker = null;
@@ -922,6 +967,7 @@
             if(tabId === 'history') { setDefaultDates(); loadHistory(); }
             if(tabId === 'menu') loadMenuAdmin();
             if(tabId === 'coupons') loadCoupons();
+            if(tabId === 'toppings') loadToppings();
             if(tabId === 'bank') loadBankLogs();
             if(tabId === 'voice') loadVoiceSettings();
             if(tabId === 'tables') loadTableCount();
@@ -1177,7 +1223,7 @@
                 const res = await fetch(`${API_URL}?action=get_bank_config`);
                 const json = await res.json();
                 if (json.status === "success") {
-                    document.getElementById('bankIdSelect').value = (json.bank_id || "mb").toLowerCase();
+                    document.getElementById('bankIdSelect').value = (json.bank_id || "").toLowerCase();
                     document.getElementById('bankAccountInput').value = json.bank_account || "";
                     document.getElementById('bankAccountNameInput').value = json.bank_account_name || "";
                     renderBankConfigPreview();
@@ -1272,7 +1318,7 @@
                         } else {
                             grid.innerHTML = json.data.map(o => {
                                 const isCash = o.payment_method === "Tiền mặt"; 
-                                const items = o.items.split(',').map(i => `<div style="margin-bottom:5px;">✔️ ${i.trim()}</div>`).join('');
+                                const items = renderOrderItemsHTML(o, true);
                                 let discountHtml = ""; 
                                 
                                 if(o.discount_amount > 0) {
@@ -1428,7 +1474,7 @@
                         tb.innerHTML = currentShift.history.map(b => { 
                             const time = new Date(b.timestamp).toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}); 
                             const oStr = encodeURIComponent(JSON.stringify(b)); 
-                            return `<tr><td><b>${b.order_id}</b></td><td>${b.table}</td><td>${time}</td><td>${b.payment_method}<br>${statusBadges(b)}</td><td style="font-weight:700; color:var(--success)">${formatMoney((b.total_amount || 0) - (b.refund_amount || 0))}đ</td><td><button class="btn btn-outline" style="padding:4px 8px; font-size:12px;" onclick="printBill('${oStr}')">🖨️ In</button>${(b.refund_amount || 0) > 0 ? `<br><button class="btn btn-outline" style="padding:4px 8px; font-size:12px; margin-top:4px;" onclick="printRefundBill('${oStr}')">↩️ In Bill hoàn</button>` : ''}</td></tr>`; 
+                            return `<tr><td><b>${b.order_id}</b></td><td>${b.table}</td><td>${time}</td><td><div style="font-size:13px; max-width:220px;">${renderOrderItemsHTML(b)}</div></td><td>${b.payment_method}<br>${statusBadges(b)}</td><td style="font-weight:700; color:var(--success)">${formatMoney((b.total_amount || 0) - (b.refund_amount || 0))}đ</td><td><button class="btn btn-outline" style="padding:4px 8px; font-size:12px;" onclick="printBill('${oStr}')">🖨️ In</button>${(b.refund_amount || 0) > 0 ? `<br><button class="btn btn-outline" style="padding:4px 8px; font-size:12px; margin-top:4px;" onclick="printRefundBill('${oStr}')">↩️ In Bill hoàn</button>` : ''}</td></tr>`; 
                         }).join('');
                     }
                 } else { 
@@ -1559,6 +1605,154 @@
             loadCoupons(); 
         }
 
+        // TOPPING (v8.20): quan ly + hien thi don co topping, don cu dung chu items
+        function escTp(s) {
+            return String(s === undefined || s === null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        function orderLines(order) {
+            let v = order ? order.items_json : null;
+            if (typeof v === 'string' && v) { try { v = JSON.parse(v); } catch (e) { v = null; } }
+            return Array.isArray(v) ? v : [];
+        }
+        function renderOrderItemsHTML(order, withCheck) {
+            const lines = orderLines(order);
+            if (lines.length === 0) {
+                return String((order && order.items) || '').split(',')
+                    .map(i => `<div style="margin-bottom:5px;">${withCheck ? '✔️ ' : ''}${escTp(i.trim())}</div>`).join('');
+            }
+            return lines.map(l => {
+                let html = `<div style="margin-bottom:5px;">${withCheck ? '✔️ ' : ''}<b>${l.qty} x ${escTp(l.item_name)} (${escTp(l.size_name)})</b> — ${formatMoney(l.line_total)}đ</div>`;
+                (l.toppings || []).forEach(t => {
+                    html += `<div style="margin:0 0 3px 18px; color:var(--text-light); font-size:13px;">+ ${escTp(t.name)}${t.qty > 1 ? ' x' + t.qty : ''} (${formatMoney(t.price * t.qty * l.qty)}đ)</div>`;
+                });
+                if (l.note) html += `<div style="margin:0 0 3px 18px; color:var(--text-light); font-size:13px;">📝 ${escTp(l.note)}</div>`;
+                return html;
+            }).join('');
+        }
+        function billItemsRows(order) {
+            const lines = orderLines(order);
+            let totalQty = 0;
+            if (lines.length === 0) {
+                const html = String((order && order.items) || '').split(',').map(itemStr => {
+                    const parts = itemStr.trim().split(' x ');
+                    if (parts.length === 2) {
+                        const qty = parseInt(parts[0]) || 0; totalQty += qty;
+                        return `<tr><td style="text-align:left">${escTp(parts[1])}</td><td style="text-align:center">${qty}</td></tr>`;
+                    }
+                    return `<tr><td style="text-align:left">${escTp(itemStr)}</td><td style="text-align:center">-</td></tr>`;
+                }).join('');
+                return { html: html, totalQty: totalQty };
+            }
+            const rows = [];
+            lines.forEach(l => {
+                totalQty += Number(l.qty || 0);
+                rows.push(`<tr><td style="text-align:left">${escTp(l.item_name)} (${escTp(l.size_name)}) - ${formatMoney(l.base_price)}đ</td><td style="text-align:center">${l.qty}</td></tr>`);
+                (l.toppings || []).forEach(t => {
+                    rows.push(`<tr><td style="text-align:left; padding-left:14px;">+ ${escTp(t.name)}${t.qty > 1 ? ' x' + t.qty : ''} - ${formatMoney(t.price * t.qty)}đ</td><td style="text-align:center">${t.qty * l.qty}</td></tr>`);
+                });
+                if (l.note) rows.push(`<tr><td style="text-align:left; padding-left:14px;">(${escTp(l.note)})</td><td></td></tr>`);
+                if ((l.toppings || []).length > 0) {
+                    rows.push(`<tr><td style="text-align:left; font-weight:600;">= Thành tiền dòng</td><td style="text-align:right; font-weight:600;">${formatMoney(l.line_total)}đ</td></tr>`);
+                }
+            });
+            return { html: rows.join(''), totalQty: totalQty };
+        }
+        function toppingScopeLabel(t) {
+            if (t.scope_type === 'all') return 'Mọi món';
+            const vals = String(t.scope_values || '').split(',').map(s => s.trim()).filter(s => s);
+            if (t.scope_type === 'category') return 'Danh mục: ' + vals.join(', ');
+            const names = vals.map(id => {
+                const m = globalMenuData.find(x => String(x.id) === id);
+                return m ? m.name : id;
+            });
+            return 'Món: ' + names.join(', ');
+        }
+        async function loadToppings() {
+            const tb = document.getElementById('toppingTableBody');
+            try {
+                if (!globalMenuData || globalMenuData.length === 0) await loadMenuAdmin();
+                const res = await fetch(`${API_URL}?action=get_toppings`);
+                const json = await res.json();
+                if (json.status !== 'success') { tb.innerHTML = `<tr><td colspan="6">Lỗi tải topping: ${escTp(json.message || '')} (đã deploy Code.gs v8.20 chưa?)</td></tr>`; return; }
+                globalToppingData = json.data || [];
+                if (globalToppingData.length === 0) {
+                    tb.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:gray;">Chưa có topping nào. Bấm "+ Thêm topping" để tạo, VD Trân châu đen 5.000đ.</td></tr>';
+                    return;
+                }
+                tb.innerHTML = globalToppingData.map(t => `<tr>
+                    <td style="font-weight:600;">🧋 ${escTp(t.name)}</td>
+                    <td style="font-weight:600;">${formatMoney(t.price)}đ</td>
+                    <td>${escTp(toppingScopeLabel(t))}</td>
+                    <td>${t.sort_order}</td>
+                    <td><span style="background:${t.status === 'Còn' ? '#d1fae5' : '#fee2e2'}; color:${t.status === 'Còn' ? '#059669' : '#dc2626'}; padding:4px 8px; border-radius:12px; font-size:12px;">${escTp(t.status)}</span></td>
+                    <td style="min-width:120px;"><button class="btn btn-outline" style="padding:4px 10px; font-size:12px;" onclick="openToppingModal('${escTp(t.id)}')">Sửa</button> <button class="btn btn-danger" style="padding:4px 10px; font-size:12px;" onclick="deleteTopping('${escTp(t.id)}')">Xóa</button></td>
+                </tr>`).join('');
+            } catch (e) { tb.innerHTML = '<tr><td colspan="6">Lỗi mạng khi tải topping.</td></tr>'; }
+        }
+        function renderToppingScopeValues(selected) {
+            const type = document.getElementById('tpScopeType').value;
+            const box = document.getElementById('tpScopeValues');
+            const chosen = new Set((selected || []).map(String));
+            if (type === 'all') { box.style.display = 'none'; box.innerHTML = ''; return; }
+            box.style.display = 'block';
+            let options = [];
+            if (type === 'category') {
+                options = [...new Set(globalMenuData.map(i => i.category))].filter(c => c)
+                    .map(c => ({ value: c, label: c }));
+            } else {
+                options = globalMenuData.map(i => ({ value: String(i.id), label: i.name + ' (' + i.category + ')' }));
+            }
+            if (options.length === 0) { box.innerHTML = '<div style="color:gray; font-size:13px;">Chưa có dữ liệu thực đơn, hãy mở tab Thực đơn trước.</div>'; return; }
+            box.innerHTML = options.map(o => `<label style="display:flex; align-items:center; gap:8px; padding:6px 4px; font-size:14px; cursor:pointer;">
+                <input type="checkbox" class="tp-scope-check" value="${escTp(o.value)}" ${chosen.has(String(o.value)) ? 'checked' : ''} style="width:17px; height:17px;"> ${escTp(o.label)}
+            </label>`).join('');
+        }
+        async function openToppingModal(id) {
+            if (!globalMenuData || globalMenuData.length === 0) await loadMenuAdmin();
+            const t = id ? globalToppingData.find(x => String(x.id) === String(id)) : null;
+            document.getElementById('tpId').value = t ? t.id : '';
+            document.getElementById('tpName').value = t ? t.name : '';
+            document.getElementById('tpPrice').value = t ? t.price : '';
+            document.getElementById('tpSortOrder').value = t ? t.sort_order : 0;
+            document.getElementById('tpStatus').value = t ? t.status : 'Còn';
+            document.getElementById('tpScopeType').value = t ? t.scope_type : 'all';
+            renderToppingScopeValues(t ? String(t.scope_values || '').split(',').map(s => s.trim()).filter(s => s) : []);
+            document.getElementById('toppingModal').style.display = 'flex';
+        }
+        async function saveTopping() {
+            const scopeType = document.getElementById('tpScopeType').value;
+            const scopeValues = scopeType === 'all' ? '' :
+                [...document.querySelectorAll('.tp-scope-check:checked')].map(c => c.value).join(',');
+            if (scopeType !== 'all' && !scopeValues) return showToast('Chưa chọn ' + (scopeType === 'category' ? 'danh mục' : 'món') + ' áp dụng', 'error');
+            const topping = {
+                id: document.getElementById('tpId').value,
+                name: document.getElementById('tpName').value.trim(),
+                price: parseInt(document.getElementById('tpPrice').value) || 0,
+                sort_order: parseInt(document.getElementById('tpSortOrder').value) || 0,
+                status: document.getElementById('tpStatus').value,
+                scope_type: scopeType, scope_values: scopeValues
+            };
+            if (!topping.name) return showToast('Chưa nhập tên topping', 'error');
+            const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'save_topping', topping: topping }) });
+            const json = await res.json();
+            if (json.status === 'success') {
+                showToast(json.message || 'Đã lưu topping');
+                document.getElementById('toppingModal').style.display = 'none';
+                loadToppings();
+            } else showToast(json.message || 'Lưu topping thất bại', 'error');
+        }
+        async function deleteTopping(id) {
+            const t = globalToppingData.find(x => String(x.id) === String(id));
+            if (!confirm('Xóa topping "' + (t ? t.name : id) + '"? Đơn cũ đã đặt vẫn giữ nguyên trên bill.')) return;
+            const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'delete_topping', id: id }) });
+            const json = await res.json();
+            if (json.status === 'success') showToast(json.message || 'Đã xóa topping');
+            else showToast(json.message || 'Xóa topping thất bại', 'error');
+            loadToppings();
+        }
+
         // LỊCH SỬ & IN BILL
         function setDefaultDates() { 
             const t = new Date(); const lw = new Date(); lw.setDate(t.getDate() - 7); 
@@ -1602,7 +1796,7 @@
                 const hStatus = b.payment_status || "Đã thanh toán";
                 const netAmt = (b.total_amount || 0) - refunded;
                 const canRefund = hStatus === "Đã thanh toán" || hStatus === "Hoàn một phần" || hStatus === "Đã hoàn tiền";
-                return `<tr><td><b>${b.order_id}</b></td><td style="min-width:140px;">${time}</td><td>${b.table}</td><td><div style="font-size:13px; max-width:200px;">${b.items}</div></td><td>${b.payment_method}</td><td style="font-weight:600; color:var(--success)">${formatMoney(netAmt)}đ</td><td>${statusBadges(b)}</td><td>${canRefund ? `<button class="btn btn-danger" style="padding:4px 8px; font-size:12px;" onclick="refundOrder('${b.order_id}', ${b.total_amount || 0}, ${refunded}, ${pendingRef}, this)">↩️ Hoàn tiền</button>` : ''}${pendingRef > 0 ? `<br><button class="btn btn-outline" style="padding:4px 8px; font-size:12px; margin-top:4px;" onclick="showRefundQR('${b.order_id}', ${pendingRef}, '${b.pending_refund_bank || ''}', '${b.pending_refund_account || ''}')">📷 QR hoàn tiền</button>` : ''}</td><td><button class="btn btn-outline" style="padding:4px 8px; font-size:12px;" onclick="printBill('${oStr}')">🖨️ In Bill</button>${refunded > 0 ? `<br><button class="btn btn-outline" style="padding:4px 8px; font-size:12px; margin-top:4px;" onclick="printRefundBill('${oStr}')">↩️ In Bill hoàn</button>` : ''}</td></tr>`; 
+                return `<tr><td><b>${b.order_id}</b></td><td style="min-width:140px;">${time}</td><td>${b.table}</td><td><div style="font-size:13px; max-width:220px;">${renderOrderItemsHTML(b)}</div></td><td>${b.payment_method}</td><td style="font-weight:600; color:var(--success)">${formatMoney(netAmt)}đ</td><td>${statusBadges(b)}</td><td>${canRefund ? `<button class="btn btn-danger" style="padding:4px 8px; font-size:12px;" onclick="refundOrder('${b.order_id}', ${b.total_amount || 0}, ${refunded}, ${pendingRef}, this)">↩️ Hoàn tiền</button>` : ''}${pendingRef > 0 ? `<br><button class="btn btn-outline" style="padding:4px 8px; font-size:12px; margin-top:4px;" onclick="showRefundQR('${b.order_id}', ${pendingRef}, '${b.pending_refund_bank || ''}', '${b.pending_refund_account || ''}')">📷 QR hoàn tiền</button>` : ''}</td><td><button class="btn btn-outline" style="padding:4px 8px; font-size:12px;" onclick="printBill('${oStr}')">🖨️ In Bill</button>${refunded > 0 ? `<br><button class="btn btn-outline" style="padding:4px 8px; font-size:12px; margin-top:4px;" onclick="printRefundBill('${oStr}')">↩️ In Bill hoàn</button>` : ''}</td></tr>`; 
             }).join(''); 
         }
 
@@ -1736,15 +1930,9 @@
             document.getElementById('bill-time').innerText = date.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}); 
             document.getElementById('bill-table').innerText = order.table; 
             
-            let totalQty = 0; 
-            document.getElementById('bill-items-list').innerHTML = order.items.split(',').map(itemStr => { 
-                const parts = itemStr.trim().split(' x '); 
-                if (parts.length === 2) { 
-                    const qty = parseInt(parts[0]); totalQty += qty; 
-                    return `<tr><td style="text-align:left">${parts[1]}</td><td style="text-align:center">${qty}</td></tr>`; 
-                } 
-                return `<tr><td style="text-align:left">${itemStr}</td><td style="text-align:center">-</td></tr>`; 
-            }).join(''); 
+            const billRows = billItemsRows(order);
+            let totalQty = billRows.totalQty;
+            document.getElementById('bill-items-list').innerHTML = billRows.html; 
             
             document.getElementById('bill-total-qty').innerText = totalQty; 
             document.getElementById('bill-subtotal').innerText = formatMoney(order.subtotal); 
@@ -1772,15 +1960,9 @@
             document.getElementById('bill-rf-date').innerText = date.toLocaleDateString('vi-VN'); 
             document.getElementById('bill-rf-time').innerText = date.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'}); 
             document.getElementById('bill-rf-table').innerText = order.table; 
-            let totalQty = 0; 
-            document.getElementById('bill-rf-items-list').innerHTML = order.items.split(',').map(itemStr => { 
-                const parts = itemStr.trim().split(' x '); 
-                if (parts.length === 2) { 
-                    const qty = parseInt(parts[0]); totalQty += qty; 
-                    return `<tr><td style="text-align:left">${parts[1]}</td><td style="text-align:center">${qty}</td></tr>`; 
-                } 
-                return `<tr><td style="text-align:left">${itemStr}</td><td style="text-align:center">-</td></tr>`; 
-            }).join(''); 
+            const billRfRows = billItemsRows(order);
+            let totalQty = billRfRows.totalQty;
+            document.getElementById('bill-rf-items-list').innerHTML = billRfRows.html; 
             document.getElementById('bill-rf-total-qty').innerText = totalQty; 
             document.getElementById('bill-rf-subtotal').innerText = formatMoney(order.subtotal); 
             if(order.discount_amount > 0) { 
