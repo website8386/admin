@@ -764,6 +764,37 @@
         // BIẾN WEB WORKER
         let backgroundWorker = null;
 
+        // v8.34 BAO DON KHI TAB ADMIN O NEN: badge tren tieu de tab +
+        // thong bao desktop (neu trinh duyet duoc cap quyen). Chuong va
+        // giong doc dung lai co che san co cua loadOrders/checkVoicePayments.
+        const adminBaseTitle = document.title;
+        let backgroundUnseenOrders = 0;
+        function clearBackgroundOrderBadge() {
+            backgroundUnseenOrders = 0;
+            document.title = adminBaseTitle;
+        }
+        function notifyBackgroundOrders(fresh) {
+            if (!fresh || fresh.length === 0 || document.visibilityState !== 'hidden') return;
+            backgroundUnseenOrders += fresh.length;
+            document.title = '(' + backgroundUnseenOrders + ') Don moi - ' + adminBaseTitle;
+            try {
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    const o = fresh[0];
+                    const n = new Notification('E MENU: co don moi', {
+                        body: [o.table, o.order_id, o.total_amount ? Number(o.total_amount).toLocaleString('vi-VN') + 'd' : ''].filter(Boolean).join(' - '),
+                        tag: 'emenu-order-' + o.order_id
+                    });
+                    n.onclick = () => { window.focus(); n.close(); };
+                }
+            } catch(e) {}
+        }
+        document.addEventListener('click', function askNotifyPermissionOnce() {
+            document.removeEventListener('click', askNotifyPermissionOnce);
+            try {
+                if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+            } catch(e) {}
+        });
+
         // v8.16 CHỐNG TREO / TRÀN RAM KHI POLL: 1 fetch đang chạy thì tick sau bỏ qua
         // (Apps Script lúc nguội trả về sau 3-9s, setInterval 3s mà không chặn sẽ
         // chồng nhiều fetch cùng lúc), mỗi fetch timeout 8s, lỗi liên tiếp thì
@@ -911,17 +942,16 @@
             // 1. TẠO WEB WORKER ĐỂ CHẠY NGẦM KHÔNG BỊ TRÌNH DUYỆT BÓP BĂNG THÔNG
             const workerCode = `
                 let orderTimer, shiftTimer, voiceTimer;
+                function setPollTimers(orderMs, voiceMs, shiftMs) {
+                    clearInterval(orderTimer); clearInterval(shiftTimer); clearInterval(voiceTimer);
+                    if (orderMs) orderTimer = setInterval(() => self.postMessage('loadOrders'), orderMs);
+                    if (voiceMs) voiceTimer = setInterval(() => self.postMessage('checkVoice'), voiceMs);
+                    if (shiftMs) shiftTimer = setInterval(() => self.postMessage('checkShift'), shiftMs);
+                }
                 self.onmessage = function(e) {
-                    if (e.data === 'start') {
-                        clearInterval(orderTimer); clearInterval(shiftTimer); clearInterval(voiceTimer);
-                        orderTimer = setInterval(() => self.postMessage('loadOrders'), 3000);
-                        shiftTimer = setInterval(() => self.postMessage('checkShift'), 10000);
-                        voiceTimer = setInterval(() => self.postMessage('checkVoice'), 5000);
-                    } else if (e.data === 'stop') {
-                        clearInterval(orderTimer);
-                        clearInterval(shiftTimer);
-                        clearInterval(voiceTimer);
-                    }
+                    if (e.data === 'start') setPollTimers(3000, 5000, 10000);
+                    else if (e.data === 'background') setPollTimers(5000, 5000, 0);
+                    else if (e.data === 'stop') setPollTimers(0, 0, 0);
                 };
             `;
             const blob = new Blob([workerCode], { type: 'application/javascript' });
@@ -939,9 +969,11 @@
             // 2. PAGE VISIBILITY API - Gọi lại ngay lập tức khi người dùng mở lại tab
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'hidden') {
-                    if (backgroundWorker) backgroundWorker.postMessage('stop');
+                    // v8.34: chuyen tab trinh duyet van nhan don + bao chuong/giong doc
+                    if (backgroundWorker) backgroundWorker.postMessage('background');
                 } else {
                     if (backgroundWorker) backgroundWorker.postMessage('start');
+                    clearBackgroundOrderBadge();
                     loadOrders();
                     checkShift();
                     checkVoicePayments();
@@ -1295,6 +1327,7 @@
                     let fresh = [];
                     if (seenPendingIds === null) { seenPendingIds = new Set(json.data.map(o => o.order_id)); }
                     else { fresh = json.data.filter(o => !seenPendingIds.has(o.order_id)); seenPendingIds = new Set(json.data.map(o => o.order_id)); }
+                    if (fresh.length > 0) notifyBackgroundOrders(fresh);
                     if (orderCount > 0) {
                         badge.style.display = 'block'; 
                         badge.innerText = orderCount;
