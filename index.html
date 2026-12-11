@@ -390,6 +390,9 @@
                     <label style="display:block; font-weight:600; margin-bottom:6px; font-size:14px;">Câu hoàn tiền (tiền ra)</label>
                     <input type="text" id="voiceRefundTemplate" oninput="renderVoicePreview()" style="width:100%; padding:12px; border:1px solid var(--border-color); border-radius:10px; font-size:15px; margin-bottom:8px;" placeholder="Đã hoàn tiền thành công {tien} đồng cho đơn {madon}">
                     <p style="font-size:13px; color:var(--text-light); line-height:1.6; margin:0 0 15px;">Dùng <b>{tien}</b> cho số tiền (giọng đọc sẽ đọc số, VD: 100000 → "một trăm nghìn"), <b>{madon}</b> cho mã đơn. Sửa câu chữ tùy ý, chỉ cần giữ lại <b>{tien}</b> ở chỗ muốn đọc số tiền. Hai câu phải khác nhau để nghe là biết tiền vào hay tiền ra.</p>
+                    <label style="display:block; font-weight:600; margin-bottom:6px; font-size:14px;">Giọng đọc trên máy này</label>
+                    <select id="voicePicker" onchange="onVoicePickerChange()" style="width:100%; padding:12px; border:1px solid var(--border-color); border-radius:10px; font-size:15px; margin-bottom:8px; background:#fff;"></select>
+                    <p id="voicePickerHint" style="font-size:13px; color:var(--text-light); line-height:1.6; margin:0 0 15px;">Giọng đọc lấy từ trình duyệt của máy này nên mỗi máy/trình duyệt có thể khác nhau. Chọn giọng ưng ý, lựa chọn lưu riêng trên máy này.</p>
                     <label style="display:block; font-weight:600; margin-bottom:6px; font-size:14px;">Nghe thử</label>
                     <div style="font-size:13px; color:var(--text-light); margin-bottom:4px;">Thanh toán (đơn mẫu 100.000đ, mã HD9999):</div>
                     <div style="background:#f9fafb; padding:12px; border-radius:10px; margin-bottom:8px; font-size:15px;" id="voicePreview"></div>
@@ -780,9 +783,7 @@
                 if (!window.speechSynthesis || !text) return resolve();
                 try {
                     const u = new SpeechSynthesisUtterance(text);
-                    u.lang = 'vi-VN';
-                    const vi = window.speechSynthesis.getVoices().find(v => (v.lang || '').toLowerCase().indexOf('vi') === 0);
-                    if (vi) u.voice = vi;
+                    applyVoice(u);
                     u.onend = resolve;
                     u.onerror = resolve;
                     window.speechSynthesis.speak(u);
@@ -992,6 +993,75 @@
                 .split('{madon}').join(String(orderId || ''))
                 .split('{ban}').join(String(table || ''));
         }
+        // --- Giong doc: cho danh sach giong tai xong, chon giong tieng Viet tot nhat ---
+        // Giong lay tu trinh duyet/he dieu hanh cua tung may nen moi may co the khac nhau;
+        // lua chon trong o chon giong luu rieng tren may nay (localStorage).
+        let cachedVoices = [];
+        function refreshVoices() {
+            if (!window.speechSynthesis) return;
+            cachedVoices = window.speechSynthesis.getVoices() || [];
+            populateVoicePicker();
+        }
+        function vietnameseVoices() {
+            return cachedVoices.filter(v => (v.lang || '').toLowerCase().indexOf('vi') === 0);
+        }
+        function pickVietnameseVoice() {
+            if (cachedVoices.length === 0) refreshVoices();
+            const chosenName = localStorage.getItem('emenu_voice_name') || '';
+            if (chosenName) {
+                const chosen = cachedVoices.find(v => v.name === chosenName);
+                if (chosen) return chosen;
+            }
+            const viVoices = vietnameseVoices();
+            if (viVoices.length === 0) return null;
+            const preferred = ['HoaiMy', 'Hoài My', 'Google Tiếng Việt', 'Microsoft An', 'Linh', 'Tiếng Việt'];
+            for (const name of preferred) {
+                const found = viVoices.find(v => (v.name || '').indexOf(name) >= 0);
+                if (found) return found;
+            }
+            return viVoices[0];
+        }
+        function applyVoice(u) {
+            u.lang = 'vi-VN';
+            const v = pickVietnameseVoice();
+            if (v) u.voice = v;
+        }
+        function populateVoicePicker() {
+            const sel = document.getElementById('voicePicker');
+            if (!sel) return;
+            const chosenName = localStorage.getItem('emenu_voice_name') || '';
+            const viVoices = vietnameseVoices();
+            sel.innerHTML = '';
+            const autoOpt = document.createElement('option');
+            autoOpt.value = '';
+            autoOpt.textContent = 'Tự động chọn giọng tiếng Việt tốt nhất';
+            sel.appendChild(autoOpt);
+            viVoices.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.name;
+                opt.textContent = v.name + ' (' + v.lang + ')';
+                sel.appendChild(opt);
+            });
+            sel.value = viVoices.some(v => v.name === chosenName) ? chosenName : '';
+            const hint = document.getElementById('voicePickerHint');
+            if (hint) {
+                hint.textContent = viVoices.length === 0
+                    ? 'Máy/trình duyệt này chưa có giọng tiếng Việt nên thông báo có thể bị đọc sai tiếng. Hãy dùng trình duyệt Edge hoặc cài thêm giọng tiếng Việt trong cài đặt Windows.'
+                    : 'Giọng đọc lấy từ trình duyệt của máy này nên mỗi máy/trình duyệt có thể khác nhau. Chọn giọng ưng ý, lựa chọn lưu riêng trên máy này.';
+            }
+        }
+        function onVoicePickerChange() {
+            const sel = document.getElementById('voicePicker');
+            if (!sel) return;
+            if (sel.value) localStorage.setItem('emenu_voice_name', sel.value);
+            else localStorage.removeItem('emenu_voice_name');
+            testVoice();
+        }
+        if (window.speechSynthesis) {
+            refreshVoices();
+            window.speechSynthesis.onvoiceschanged = refreshVoices;
+            document.addEventListener('DOMContentLoaded', refreshVoices);
+        }
         function renderVoicePreview() {
             const tpl = document.getElementById('voiceTemplate').value.trim() || VOICE_DEFAULT_TEMPLATE;
             const rtpl = document.getElementById('voiceRefundTemplate').value.trim() || VOICE_DEFAULT_REFUND_TEMPLATE;
@@ -1010,9 +1080,7 @@
             if (speechPlaying || speechQueue.length === 0) return;
             try {
                 const u = new SpeechSynthesisUtterance(speechQueue.shift());
-                u.lang = 'vi-VN';
-                const vi = window.speechSynthesis.getVoices().find(v => (v.lang || '').toLowerCase().indexOf('vi') === 0);
-                if (vi) u.voice = vi;
+                applyVoice(u);
                 u.onend = () => { speechPlaying = false; playSpeechQueue(); };
                 u.onerror = () => { speechPlaying = false; playSpeechQueue(); };
                 speechPlaying = true;
